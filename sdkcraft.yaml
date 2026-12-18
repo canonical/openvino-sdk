@@ -109,8 +109,10 @@ parts:
     python-packages:
       - numpy==2.2.6
       - packaging==25.0
-    python-constraints:
-      - $CRAFT_STAGE/constraints.txt
+    build-environment:
+      # sdkcraft's python plugin has no python-constraints option; pip reads
+      # the constraints file from the environment instead.
+      - PIP_CONSTRAINT: $CRAFT_STAGE/constraints.txt
     organize:
       lib/python3.12/site-packages/numpy: usr/lib/python3/dist-packages/numpy
       lib/python3.12/site-packages/numpy.libs: usr/lib/python3/dist-packages/numpy.libs
