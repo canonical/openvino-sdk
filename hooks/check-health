@@ -4,7 +4,9 @@ if ! ldconfig -p | grep libopenvino >/dev/null; then
 	exit 0
 fi
 
-# Verify Python bindings are discoverable (the .pth registration worked)
+# Verify OpenVINO and its bundled Python dependencies import from the system
+# Python (the .pth registration worked). Venvs created with
+# --system-site-packages see the same packages.
 if ! python3 -c "import openvino; import openvino_genai"; then
 	workshopctl set-health --code="openvino-python-missing" error "Python bindings not discoverable"
 	exit 0
