@@ -4,11 +4,11 @@ if ! ldconfig -p | grep libopenvino >/dev/null; then
 	exit 0
 fi
 
-# Verify OpenVINO and its Python dependencies are importable from the venv --
-# the environment used by workshop shells and the jupyter SDK.
-venv_python="$SDK/venv/bin/python"
-if ! "$venv_python" -c "import openvino; import openvino_genai"; then
-	workshopctl set-health --code="openvino-python-missing" error "OpenVINO not importable from the venv at $SDK/venv"
+# Verify OpenVINO and its bundled Python dependencies import from the system
+# Python (the .pth registration worked). Venvs created with
+# --system-site-packages see the same packages.
+if ! python3 -c "import openvino; import openvino_genai"; then
+	workshopctl set-health --code="openvino-python-missing" error "Python bindings not discoverable"
 	exit 0
 fi
 

@@ -24,19 +24,13 @@ install -D -m 644 --target-directory=/usr/lib/x86_64-linux-gnu/pkgconfig "$SDK/u
 # Register OpenVINO with the system Python so it is importable without a venv
 echo "$SDK/usr/lib/python3/dist-packages" | tee /usr/lib/python3/dist-packages/openvino.pth
 
-# Activate the OpenVINO venv for interactive (login) shells such as `workshop
-# shell`, so python and pip resolve to the venv where OpenVINO's Python
-# dependencies are installed.
-cat > /etc/profile.d/openvino-venv.sh <<EOF
-if [ -f "$SDK/venv/bin/activate" ]; then
-    . "$SDK/venv/bin/activate"
-fi
-
-# Honor OpenVINO's dependency constraints for any packages the user installs
-# into the venv later. PIP_CONSTRAINT is read by pip; UV_CONSTRAINT by uv
-# (uv pip / uv add).
+# Keep packages the user installs later (for example numpy, pulled in by
+# scipy) at versions OpenVINO supports. pip reads PIP_CONSTRAINT and uv reads
+# UV_CONSTRAINT; both take a space-separated list, so append to any
+# constraints another SDK has set. Login shells only.
+cat > /etc/profile.d/openvino-constraints.sh <<EOF
 if [ -f "$SDK/constraints.txt" ]; then
-    export PIP_CONSTRAINT="$SDK/constraints.txt"
-    export UV_CONSTRAINT="$SDK/constraints.txt"
+    export PIP_CONSTRAINT="\${PIP_CONSTRAINT:+\$PIP_CONSTRAINT }$SDK/constraints.txt"
+    export UV_CONSTRAINT="\${UV_CONSTRAINT:+\$UV_CONSTRAINT }$SDK/constraints.txt"
 fi
 EOF
