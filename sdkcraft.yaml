@@ -99,15 +99,16 @@ parts:
     # Install OpenVINO's core Python runtime dependencies into the system
     # dist-packages so system Python and any venv created with
     # --system-site-packages (such as the uv SDK's shared venv or the jupyter
-    # SDK's fallback venv) can import them. Versions are pinned via the
-    # constraints file OpenVINO was built against, which the openvino part
-    # stages to the SDK root.
+    # SDK's fallback venv) can import them. Pin exact versions for
+    # reproducible builds; the constraints file OpenVINO was built against
+    # (staged to the SDK root by the openvino part) makes the build fail if
+    # a pin falls outside the range OpenVINO supports.
     after: [openvino]
     source: .
     plugin: python
     python-packages:
-      - numpy
-      - packaging
+      - numpy==2.2.6
+      - packaging==25.0
     python-constraints:
       - $CRAFT_STAGE/constraints.txt
     organize:
