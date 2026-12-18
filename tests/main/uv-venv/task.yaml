@@ -1,0 +1,27 @@
+summary: openvino imports from the uv SDK's venv and pins numpy for installs
+
+prepare: |
+  workshop launch
+
+restore: |
+  workshop remove || true
+
+execute: |
+  # The uv SDK creates its venv with --system-site-packages, so OpenVINO is
+  # importable from it without any connection between the SDKs.
+  EXPECTED_REGEX="${EXPECTED_VERSION//./\\.}"
+  workshop exec -- bash -lc '~/uv-venv/bin/python -c "import openvino, openvino_genai; print(openvino.__version__)"' | MATCH "$EXPECTED_REGEX"
+
+  # Login shells list OpenVINO's constraints once, even when nested.
+  workshop exec -- bash -lc 'bash -lc "echo \$PIP_CONSTRAINT; echo \$UV_CONSTRAINT"' > constraints.out
+  test "$(grep -c '^/var/lib/workshop/sdk/openvino/constraints.txt$' constraints.out)" -eq 2
+
+  # Installing a package that pulls in numpy keeps it within OpenVINO's range,
+  # and asking for an unsupported numpy fails to resolve.
+  workshop exec -- bash -lc '. ~/uv-venv/bin/activate && uv pip install scipy && python -c "import openvino, scipy"'
+  workshop exec -- bash -lc '. ~/uv-venv/bin/activate && uv pip install "numpy>=2.6"' > numpy.out 2>&1 && exit 1
+  MATCH "unsatisfiable" < numpy.out
+
+debug: |
+  workshop exec -- bash -lc 'echo "PIP_CONSTRAINT=$PIP_CONSTRAINT"; ~/uv-venv/bin/python -m pip list 2>/dev/null' || true
+  cat numpy.out || true
