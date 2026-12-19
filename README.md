@@ -36,7 +36,11 @@ This demonstrates a minimal OpenVINO environment that verifies the runtime is av
 2. No specific project layout is needed; OpenVINO can be used with any Python or C++ project.
 3. On launch, the SDK installs Intel GPU compute drivers from the
    `ppa:kobuk-team/intel-graphics` PPA, configures `ldconfig` for OpenVINO shared libraries,
-   and registers the Python bindings via a `.pth` file. No user action is needed.
+   and registers the Python bindings, with their `numpy` and `packaging` dependencies, via a
+   `.pth` file. No user action is needed: `python3` can import `openvino` straight away.
+4. Login shells such as `workshop shell` set `PIP_CONSTRAINT` and `UV_CONSTRAINT` to
+   OpenVINO's `constraints.txt`, so packages you install later can't upgrade `numpy` (or
+   other shared dependencies) to a version OpenVINO doesn't support.
 
 ### Verify the runtime
 
@@ -77,6 +81,35 @@ print('CPU available:', 'CPU' in core.available_devices)
 print('GPU available:', 'GPU' in core.available_devices)
 "
 ```
+
+### Using OpenVINO with the uv SDK
+
+To manage your own Python packages alongside OpenVINO, add the
+[uv SDK](https://github.com/canonical/uv-sdk). It creates a shared virtual
+environment at `/home/workshop/uv-venv` with `--system-site-packages`, so
+OpenVINO and its dependencies are importable from it without any connection
+between the two SDKs:
+
+```yaml
+# workshop.yaml
+name: openvino-app
+base: ubuntu@24.04
+sdks:
+  - name: uv
+    channel: latest/stable
+  - name: openvino
+    channel: 2026/stable
+```
+
+```bash
+workshop shell
+source ~/uv-venv/bin/activate
+uv pip install scipy    # numpy stays within OpenVINO's constraints
+python -c "import openvino, scipy; print(openvino.__version__)"
+```
+
+The same applies to other SDKs that create a venv with
+`--system-site-packages`, such as the jupyter SDK.
 
 ---
 
