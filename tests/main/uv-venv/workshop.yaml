@@ -1,0 +1,6 @@
+name: test-openvino-uv
+base: ubuntu@24.04
+sdks:
+  - name: uv
+    channel: latest/stable
+  - name: try-openvino

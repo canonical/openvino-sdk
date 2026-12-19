@@ -21,4 +21,25 @@ ldconfig
 
 install -D -m 644 --target-directory=/usr/lib/x86_64-linux-gnu/pkgconfig "$SDK/usr/lib/x86_64-linux-gnu/pkgconfig/openvino.pc"
 
+# Register OpenVINO with the system Python so it is importable without a venv
 echo "$SDK/usr/lib/python3/dist-packages" | tee /usr/lib/python3/dist-packages/openvino.pth
+
+# Keep packages the user installs later (for example numpy, pulled in by
+# scipy) at versions OpenVINO supports. pip reads PIP_CONSTRAINT and uv reads
+# UV_CONSTRAINT; both take a space-separated list, so append to any
+# constraints another SDK has set. Skip the append when the file is already
+# listed, since nested login shells source this again. Login shells only.
+cat > /etc/profile.d/openvino-constraints.sh <<EOF
+_ov_constraints="$SDK/constraints.txt"
+if [ -f "\$_ov_constraints" ]; then
+    case " \${PIP_CONSTRAINT:-} " in
+        *" \$_ov_constraints "*) ;;
+        *) export PIP_CONSTRAINT="\${PIP_CONSTRAINT:+\$PIP_CONSTRAINT }\$_ov_constraints" ;;
+    esac
+    case " \${UV_CONSTRAINT:-} " in
+        *" \$_ov_constraints "*) ;;
+        *) export UV_CONSTRAINT="\${UV_CONSTRAINT:+\$UV_CONSTRAINT }\$_ov_constraints" ;;
+    esac
+fi
+unset _ov_constraints
+EOF
